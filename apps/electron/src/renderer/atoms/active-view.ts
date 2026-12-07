@@ -6,16 +6,24 @@
  * - planning: 任务、日程与定时任务统一视图
  * - agent-skills: Agent 技能（Skills/MCP）全屏管理视图
  * - vault: Chat 模式下独立显示的 Obsidian Vault 视图
+ * - glpoly: GLPOLY 业务工作台（11 个业务面板，方案 C 定制层）
  */
 
 import { atom } from 'jotai'
 
-export type ActiveView = 'conversations' | 'planning' | 'agent-skills' | 'vault'
+export type ActiveView = 'conversations' | 'planning' | 'agent-skills' | 'vault' | 'glpoly'
 export type AgentSkillsCapabilityTab = 'skills' | 'mcp' | 'memory'
+
+/** GLPOLY 业务面板标识（11 个，与服务端 kb-mcp 面板一一对应） */
+export type GlpolyPanelId =
+  | 'home' | 'meeting' | 'mail' | 'customer' | 'analysis'
+  | 'quality' | 'audit' | 'intel' | 'todo' | 'workspace' | 'me'
 
 /** 当前活跃视图（不持久化，每次启动默认显示对话） */
 export const activeViewAtom = atom<ActiveView>('conversations')
 
+/** GLPOLY 业务工作台内当前面板（不持久化，进入工作台默认今日工作） */
+export const glpolyPanelAtom = atom<GlpolyPanelId>('home')
 /** Agent 技能视图当前子页，用于外部入口直达 MCP 管理 */
 export const agentSkillsTabAtom = atom<AgentSkillsCapabilityTab>('skills')
 /** 外部入口要求技能中心打开指定 Skill 详情。 */
