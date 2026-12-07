@@ -64,7 +64,9 @@ import pkg from '../../../package.json' with { type: 'json' }
 
 /** 当前配置版本 */
 const CONFIG_VERSION = 7
-const RETIRED_VOLCENGINE_PROVIDERS = new Set<ProviderType>(['doubao', 'ark-coding-plan'])
+// 历史渠道名（火山引擎旧名 'doubao'、方舟旧名 'ark-coding-plan'）不是合法 ProviderType，
+// 这里只作「存量配置清理」的字符串集合，故用 Set<string> 而非 Set<ProviderType>。
+const RETIRED_VOLCENGINE_PROVIDERS = new Set<string>(['doubao', 'ark-coding-plan'])
 const RETIRED_OPENCODE_PROVIDER = 'opencode-go-openai'
 const RETIRED_OPENCODE_MESSAGE = 'OpenCode Go 渠道已停止支持，请选择其他供应商或自定义渠道'
 
