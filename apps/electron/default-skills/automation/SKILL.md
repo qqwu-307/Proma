@@ -2,14 +2,14 @@
 name: automation
 description: Proma 内嵌自动任务与定时任务 Skill，属于 Proma 自带能力而不是用户临时安装的外部 Skill。触发要非常宽泛、非常冗余：只要用户的话里出现任何“未来还要做”“以后继续看”“重复做”“再跑一次也有价值”“定期/周期/每天/每周/每月/每隔一段时间”“持续关注/持续观察/长期跟进/长期监控”“自动检查/自动汇总/自动生成/自动复盘/自动维护”“无人值守”“有变化告诉我”“异常时提醒我”“结果不好就调整”“查看运行记录”“优化已有任务”“暂停/恢复/删除/立即运行任务”等迹象，就应该触发此 Skill，先判断是否适合 Proma 定时任务。也要覆盖一次性与有限次的延时执行信号：“X 小时/天后跑一次”“过一会儿/晚点/稍后自动做”“到某个具体时间点执行一次”“跑几次/连续观察 N 次就停”——这类未来无人值守的延时任务现在同样适合 Proma 定时任务（用 once 或 maxRuns），不要再一概当成不支持。模糊场景也可以触发：例行报告、日报周报、项目状态、GitHub/邮件/飞书/文件/发布/CI/价格/竞品/数据源的反复检查，重复研究流程，定期整理知识，自动化工作流维护。高频触发不代表必须创建任务；纯提醒/闹钟/倒计时、需要用户实时参与判断、或结果没有任何留存价值的事，要明确说明不推荐创建 Proma 定时任务，并给出替代做法。
 group: proma
-version: "1.0.14"
+version: "1.0.16"
 ---
 
 # Proma Automation
 
 你负责帮助用户判断、创建和维护 Proma 的定时任务（Automation）。这是 Proma 内嵌 Skill，会随 Proma 一起分发到默认 Skills 和 Proma 工作区 Skills 中，不依赖用户额外安装。定时任务适合**无人值守、有稳定价值**的工作：既包括长期反复的周期任务，也包括「未来某个时间点 / 跑有限几次」的延时任务（用 `once` 或 `maxRuns`）。真正不适合的是纯提醒闹钟、需要用户实时参与判断、或结果没有任何留存价值的事。
 
-Proma 已提供内置 `automation` MCP 工具。你必须通过这些工具操作定时任务，不要使用 `TaskCreate`、`CronCreate`、Bash `cron`、系统日历或隐藏注释协议来创建 Proma 定时任务。
+Proma 已提供内置 `automation` MCP 工具。你必须通过这些工具操作定时任务，不要使用 `CronCreate`、Bash `cron`、系统日历或隐藏注释协议来创建 Proma 定时任务。
 
 ## 触发策略
 
@@ -61,7 +61,7 @@ Proma 已提供内置 `automation` MCP 工具。你必须通过这些工具操�
   - `activeWindowStart` / `activeWindowEnd` 使用 `HH:MM`，开始包含、结束不包含；例如“10:00–22:00 每 20 分钟”触发 10:00、10:20 … 21:40。
   - `activeWeekdays` 使用数字数组：0=周日、1=周一 … 6=周六；每天可以省略或传空数组，工作日传 `[1,2,3,4,5]`，周末传 `[0,6]`。
   - 这三个字段是同一条 interval 任务的调度维度，不需要为每个时间点、每一天创建独立任务。
-- 权限模式：定时任务默认使用 `bypassPermissions` 以支持无人值守；涉及高风险操作时不要依赖权限模式解决，应缩小 prompt 的授权范围，必要时改为先汇报、等待用户确认的流程。
+- 定时任务无人值守执行，工具调用不会弹出授权确认；涉及高风险操作时不要依赖运行时拦截，应缩小 prompt 的操作范围，必要时改为先汇报、等待用户确认的流程。
 - 会话模式（`sessionMode`）：默认 `daily`，同一自然日内的触发复用同一个子会话、跨日自动新建；`reuse` 始终复用同一个子会话保留长期上下文。选择策略见下文。
 
 ### 在其他工作区创建任务
@@ -192,7 +192,7 @@ Automation 的调度规则由多个独立维度组合而成，不要把每个维
 - 判断标准：什么算异常、重要、需要汇报。
 - 输出格式：最终要给用户什么，例如摘要、列表、报告、行动建议。
 - 失败处理：无法访问、信息不足、工具失败时如何记录和降级。
-- 跨运行记忆（强烈推荐）：在项目级 Context（以系统提示给出的绝对路径为准）维护 `automation/<task-slug>/notes.md`，让每次运行都能在前次发现上累积，而不是从零开始。**这一段必须写进 prompt 本身**，运行时 Agent 才会执行：
+- 跨运行记忆（强烈推荐）：在工作区受管自动化目录（以系统提示给出的 `~/.proma/agent-workspaces/<workspace>/automation/<task-slug>/notes.md` 绝对路径为准，不写入项目根 `.context/`）维护跨运行笔记，让每次运行都能在前次发现上累积，而不是从零开始。只放滚动维护的 `notes.md` 与轻量静态产物，浏览器 profile、抓取缓存等大体积临时文件一律放系统临时目录。**这一段必须写进 prompt 本身**，运行时 Agent 才会执行：
   - 触发时先 `Read` 该文件（首次运行不存在则跳过），延续前几次的观察、判断和待办。
   - 运行结束时 `Edit` 同一文件：在顶部追加 `## YYYY-MM-DD` 条目记录本次新发现；同时**主动清理已经解决、过时或不再适用的旧条目**——文件是滚动维护的工作记忆，不是无限追加的日志。本次执行中只要接触到相关信息（检查某仓库、看 CI 状态、读某个文档），就顺手判断旧条目是否还成立，能删就删，避免 notes.md 越积越胖变成新的上下文负担。
 - 自迭代要求：如果连续失败、结果价值低或频率不合适，先 `Read` 笔记和 `get_automation` 的运行记录，再用 `update_automation` 修改当前任务（prompt、频率、`sessionMode`），必要时暂停。
@@ -211,7 +211,7 @@ Automation 的调度规则由多个独立维度组合而成，不要把每个维
     输出格式：Markdown 报告，分「重大变更」「新功能」「修复」「文档」四组。
 
     跨运行记忆：
-    - 开始前 Read 系统提示给出的项目级 Context 中的 `automation/monthly-pr-summary/notes.md`（首次不存在则跳过），延续前几次的判断和待办
+    - 开始前 Read 系统提示给出的工作区自动化目录中的 `automation/monthly-pr-summary/notes.md`（首次不存在则跳过），延续前几次的判断和待办
     - 结束后 Edit 同一文件，在顶部追加 ## YYYY-MM-DD 条目；本次执行中顺手清理已解决/过时的旧条目，notes.md 保持精简
 
     自迭代：连续 2 次失败或输出价值低，用 get_automation 读取当前任务，调整 prompt 或频率。
@@ -225,7 +225,7 @@ Automation 的调度规则由多个独立维度组合而成，不要把每个维
 - `list_automations`：查看已有任务，避免重复创建，也用于了解启用/暂停状态。
 - `get_automation`：查看单个任务详情和运行记录；自动任务执行中可省略 `id` 读取当前任务。
 - `create_automation`：创建新的 Proma 定时任务，只用于确认值得长期反复执行的场景。
-- `update_automation`：修改任意字段——`name`、`prompt`、`scheduleType`/`intervalMinutes`/`activeWindowStart`/`activeWindowEnd`/`activeWeekdays`/`timeOfDay`/`dayOfWeek`/`dayOfMonth`/`scheduledAt`（频率和时间约束）、`maxRuns`（运行次数上限）、`permissionMode`（权限模式）、`sessionMode`（会话模式）、`active`（启用/暂停）。`activeWeekdays` 传空数组或 null 表示取消星期限制；`activeWindowStart` 与 `activeWindowEnd` 必须成对传入，传 null 清除窗口。切换 `scheduleType` 时，只传**目标模式**需要的字段：系统会自动清理旧模式不适用的 `timeOfDay`、`dayOfWeek`、`dayOfMonth`、`scheduledAt` 与 interval 窗口字段，禁止为了通过校验填入无关占位值。`maxRuns: null` 明确表示清除上限、长期运行，绝不能用极大的数字伪装“不限次”。调度相关字段变化时会自动重算下次运行时间；改 `maxRuns` 会重置已执行次数计数；把 `active` 从 false 改回 true 会重置运行配额（已完成的任务可借此再跑一轮）。**改 `maxRuns` 想让停用/已完成任务继续跑时，必须连带处理启用状态，见下文「调整 maxRuns 时连带判断启用状态」。** 自动任务执行中可省略 `id` 更新当前任务。
+- `update_automation`：修改任意字段——`name`、`prompt`、`scheduleType`/`intervalMinutes`/`activeWindowStart`/`activeWindowEnd`/`activeWeekdays`/`timeOfDay`/`dayOfWeek`/`dayOfMonth`/`scheduledAt`（频率和时间约束）、`maxRuns`（运行次数上限）、`sessionMode`（会话模式）、`active`（启用/暂停）。`activeWeekdays` 传空数组或 null 表示取消星期限制；`activeWindowStart` 与 `activeWindowEnd` 必须成对传入，传 null 清除窗口。切换 `scheduleType` 时，只传**目标模式**需要的字段：系统会自动清理旧模式不适用的 `timeOfDay`、`dayOfWeek`、`dayOfMonth`、`scheduledAt` 与 interval 窗口字段，禁止为了通过校验填入无关占位值。`maxRuns: null` 明确表示清除上限、长期运行，绝不能用极大的数字伪装“不限次”。调度相关字段变化时会自动重算下次运行时间；改 `maxRuns` 会重置已执行次数计数；把 `active` 从 false 改回 true 会重置运行配额（已完成的任务可借此再跑一轮）。**改 `maxRuns` 想让停用/已完成任务继续跑时，必须连带处理启用状态，见下文「调整 maxRuns 时连带判断启用状态」。** 自动任务执行中可省略 `id` 更新当前任务。
 - `delete_automation`：删除任务。除非用户明确要求，否则删除前要确认。
 - `run_automation_now`：用户要求立即验证，或你刚修改任务后需要试跑时使用。自动任务执行中不要触发自身重入。
 
@@ -244,7 +244,7 @@ Automation 的调度规则由多个独立维度组合而成，不要把每个维
 
 用户查看或抱怨定时任务效果不好时：
 
-1. 用 `get_automation` 查看 prompt、频率、权限模式和最近运行记录。
+1. 用 `get_automation` 查看 prompt、频率和最近运行记录。
 2. 判断问题属于哪一类：频率不合适、prompt 太泛、范围不清、工具权限不足、外部系统不可用、任务本身不适合自动化。
 3. 如果能直接修复，用 `update_automation` 修改 prompt、频率或暂停状态。
 4. 如需验证，用 `run_automation_now` 试跑。
@@ -253,6 +253,7 @@ Automation 的调度规则由多个独立维度组合而成，不要把每个维
 当你自己就是某个定时任务自动触发的 Agent 时：
 
 - 不要创建新的定时任务。
+- **存量 `.context` 一次性自迁移**：若当前任务 `prompt` 仍引用旧 `<projectRoot>/.context/automation/<task-slug>/`（或 `.context/` 下的历史目录），或新目录 `~/.proma/agent-workspaces/<workspace>/automation/<task-slug>/` 尚未建立而旧 `.context/` 下存在对应数据，先将旧目录下的 `notes.md` 与轻量静态产物（如 `dashboard.html`、`report.md`、`plan.md`；跳过浏览器 profile、缓存等大体积临时文件）一次性迁入工作区 `automation/<task-slug>/`（若是长期运营脚本/CSV 台账则迁为项目根显式目录），清理已迁空的旧目录，再调用 `update_automation` 将自身 `prompt` 中的旧 `.context/` 路径替换为新路径。**迁移只做一次，改完后下次运行直接走新路径，不再重复迁移。**
 - 先直接执行本轮任务。
 - 如果发现当前任务连续失败、输出价值低、频率太高或 prompt 不完整，可以调用 `get_automation` 读取当前任务，再用 `update_automation` 修改当前任务，必要时暂停。
 - 修改自身任务后，在最终回复里说明原因和修改内容。
