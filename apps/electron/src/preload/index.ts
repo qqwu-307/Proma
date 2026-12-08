@@ -7,7 +7,8 @@
 
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { IPC_CHANNELS, CHANNEL_IPC_CHANNELS, CHAT_IPC_CHANNELS, AGENT_IPC_CHANNELS, ENVIRONMENT_IPC_CHANNELS, INSTALLER_IPC_CHANNELS, PROXY_IPC_CHANNELS, GITHUB_RELEASE_IPC_CHANNELS, SYSTEM_PROMPT_IPC_CHANNELS, CHAT_TOOL_IPC_CHANNELS, FEISHU_IPC_CHANNELS, DINGTALK_IPC_CHANNELS, SLACK_IPC_CHANNELS, WECHAT_IPC_CHANNELS, AUTOMATION_IPC_CHANNELS, PLANNING_IPC_CHANNELS, VAULT_IPC_CHANNELS, AGENT_ISLAND_IPC_CHANNELS, TERMINAL_IPC_CHANNELS } from '@proma/shared'
-import { USER_PROFILE_IPC_CHANNELS, SETTINGS_IPC_CHANNELS, SCRATCH_PAD_IPC_CHANNELS, APP_ICON_IPC_CHANNELS, DOCK_BADGE_IPC_CHANNELS, STORAGE_IPC_CHANNELS } from '../types'
+import { USER_PROFILE_IPC_CHANNELS, SETTINGS_IPC_CHANNELS, SCRATCH_PAD_IPC_CHANNELS, APP_ICON_IPC_CHANNELS, DOCK_BADGE_IPC_CHANNELS, STORAGE_IPC_CHANNELS, CUA_IPC_CHANNELS } from '../types'
+import type { CuaDriverStatus } from '../types'
 import type {
   RuntimeStatus,
   GitRepoStatus,
@@ -1299,6 +1300,13 @@ export interface ElectronAPI {
   cleanupStorage: (options: unknown) => Promise<unknown>
   /** 清理临时文件（快速） */
   cleanupTempStorage: () => Promise<unknown>
+
+  // ===== Computer Use（Cua Driver）=====
+
+  /** 探测 Cua Driver 安装与 daemon 状态 */
+  detectCuaDriver: () => Promise<CuaDriverStatus>
+  /** 在系统浏览器打开 Cua Driver 官方文档 */
+  openCuaGuide: () => Promise<void>
 
   // ===== 定时任务（Automation）=====
   /** 获取全部定时任务 */
@@ -3013,6 +3021,16 @@ const electronAPI: ElectronAPI = {
 
   cleanupTempStorage: () => {
     return ipcRenderer.invoke(STORAGE_IPC_CHANNELS.CLEANUP_TEMP)
+  },
+
+  // ===== Computer Use（Cua Driver）=====
+
+  detectCuaDriver: () => {
+    return ipcRenderer.invoke(CUA_IPC_CHANNELS.DETECT)
+  },
+
+  openCuaGuide: () => {
+    return ipcRenderer.invoke(CUA_IPC_CHANNELS.OPEN_GUIDE)
   },
 
   // ===== 定时任务（Automation）=====

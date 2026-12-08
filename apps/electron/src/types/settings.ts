@@ -583,3 +583,27 @@ export const STORAGE_IPC_CHANNELS = {
   /** 仅清理临时文件（启动时/快速清理） */
   CLEANUP_TEMP: 'storage:cleanup-temp',
 } as const
+
+/** Computer Use（Cua Driver）IPC 通道 */
+export const CUA_IPC_CHANNELS = {
+  /** 探测 Driver 安装与 daemon 状态 */
+  DETECT: 'cua:detect',
+  /** 打开安装指引（在系统浏览器打开官方文档） */
+  OPEN_GUIDE: 'cua:open-guide',
+} as const
+
+/** Cua Driver 探测结果（main → preload → renderer 共用） */
+export interface CuaDriverStatus {
+  /** 是否找到可执行文件 */
+  installed: boolean
+  /** 可执行文件绝对路径（未找到时为 null） */
+  driverPath: string | null
+  /** 版本号，如 "0.73.3"（未拿到时为 null） */
+  version: string | null
+  /** daemon 是否在运行 */
+  daemonRunning: boolean
+  /** 探测来源：config=用户配置记录, default=标准路径, legacy=旧版路径, path=系统 PATH */
+  source: 'config' | 'default' | 'legacy' | 'path' | null
+  /** 失败或提示信息 */
+  message?: string
+}

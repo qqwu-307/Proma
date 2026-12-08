@@ -25,6 +25,7 @@ import {
   Mic,
   HardDriveDownload,
   HardDrive,
+  MonitorSmartphone,
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ShortcutKeycaps } from "@/components/shortcuts/ShortcutKeycaps";
@@ -64,6 +65,7 @@ import { VoiceInputSettings } from "./VoiceInputSettings";
 import { MigrationSettings } from "./MigrationSettings";
 import { StorageSettings } from "./StorageSettings";
 import { OnboardingSettings } from "./OnboardingSettings";
+import { ComputerUseSettings } from "./ComputerUseSettings";
 import { useOpenSession } from '@/hooks/useOpenSession'
 
 /** 设置 Tab 定义 */
@@ -101,6 +103,12 @@ const VOICE_INPUT_TAB: TabItem = {
   id: "voice-input",
   label: "语音输入",
   icon: <Mic size={16} />,
+};
+/** Computer Use（桌面操作能力） */
+const COMPUTER_USE_TAB: TabItem = {
+  id: "computer-use",
+  label: "Computer Use",
+  icon: <MonitorSmartphone size={16} />,
 };
 /** 尾部 Tabs */
 const TAIL_TABS: TabItem[] = [
@@ -140,6 +148,8 @@ function renderTabContent(tab: SettingsTab): React.ReactElement {
       return <StorageSettings />;
     case "onboarding":
       return <OnboardingSettings />;
+    case "computer-use":
+      return <ComputerUseSettings />;
     default:
       return <GeneralSettings />;
   }
@@ -250,6 +260,7 @@ export function SettingsPanel({
     return [
       ...BASE_TABS,
       VOICE_INPUT_TAB,
+      COMPUTER_USE_TAB,
       BOTS_TAB,
       SHORTCUTS_TAB,
       ...TAIL_TABS,
