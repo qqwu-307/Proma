@@ -44,6 +44,7 @@ import { shouldOfferWindowsShellInstaller } from './windows-shell-installer'
 import { buildPiCollaborationTools } from '../agent-collaboration-tools'
 import { buildPiProjectRulesTools } from './pi-project-rules-tools'
 import { buildPiMemoryTools } from './pi-memory-tools'
+import { buildPiPresentTools } from './pi-present-tools'
 import { serializePiToolResultPayload } from './pi-tool-result-json'
 import { configureWorkspaceMcp, listWorkspaceMcpServers } from '../mcp-configuration-service'
 import { getVisionRelayRouteLabel, inspectImageWithVisionRelay, isVisionRelayConfigured, isVisionRelayEligibleForModel } from '../vision-relay-service'
@@ -1650,6 +1651,17 @@ export async function buildPiBuiltinTools(
     }))
   } catch (error) {
     console.error('[Pi 桥接] 注入记忆工具失败:', error)
+  }
+
+  // 交付物声明：只建立指针，不复制/改动文件；后台来源没有可见交付卡。
+  try {
+    tools.push(...buildPiPresentTools(sdk, {
+      agentCwd: ctx.agentCwd,
+      allowedRoots: ctx.allowedRoots,
+      triggeredBy: ctx.triggeredBy,
+    }))
+  } catch (error) {
+    console.error('[Pi 桥接] 注入交付物工具失败:', error)
   }
 
   // Agent 终端以可见 PTY 承接直接执行；无用户在场的自动任务/子 Agent 不会获得该能力。

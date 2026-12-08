@@ -311,6 +311,18 @@ export function getToolPhrase(toolName: string, input: Record<string, unknown>):
       return phrase('生成图片')
     }
 
+    case 'Present': {
+      const files = Array.isArray(input.files) ? input.files : []
+      if (files.length === 1) {
+        const first = files[0] as Record<string, unknown>
+        const path = typeof first.path === 'string' ? first.path : ''
+        const name = path ? path.split(/[\\/]/).pop() || path : ''
+        if (name) return phrase(`交付 ${truncate(name, 50)}`)
+      }
+      if (files.length > 1) return phrase(`交付 ${files.length} 个文件`)
+      return phrase('交付文件')
+    }
+
     case 'TaskOutput': {
       const taskId = input.task_id ?? input.taskId
       if (typeof taskId === 'string') return phrase(`获取任务 #${taskId} 输出`)

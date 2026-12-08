@@ -17,6 +17,7 @@ import { WebFetchResultRenderer } from './web-fetch-result'
 import { TaskGetResultRenderer } from './task-get-result'
 import { TaskListResultRenderer } from './task-list-result'
 import { DefaultResultRenderer } from './default-result'
+import { PresentResultRenderer } from './present-result'
 
 export interface ToolResultRendererProps {
   toolName: string
@@ -48,6 +49,8 @@ export function ToolResultRenderer({ toolName, input, result, isError, basePath 
       return <TaskGetResultRenderer result={result} isError={isError} />
     case 'TaskList':
       return <TaskListResultRenderer result={result} isError={isError} />
+    case 'Present':
+      return <PresentResultRenderer result={result} isError={isError} input={input} />
     default:
       return <DefaultResultRenderer result={result} isError={isError} />
   }
