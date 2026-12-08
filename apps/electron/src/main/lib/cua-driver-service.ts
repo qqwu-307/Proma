@@ -15,12 +15,26 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { execFile } from 'node:child_process'
 import type { CuaDriverStatus } from '../../types/settings'
+import { getConfigDirName } from './config-paths'
 
 export type { CuaDriverStatus }
 
-/** 配置记录文件（与 cua-driver-cli Skill 约定一致） */
+/**
+ * 配置记录文件。
+ *
+ * 优先读本应用品牌目录下的记录；其次兼容上游 Proma 的 ~/.proma/computer-use.md，
+ * 让已经按商业版流程装过 Driver 的机器不必重配。
+ */
+function configRecordCandidates(): string[] {
+  return [
+    join(homedir(), getConfigDirName(), 'computer-use.md'),
+    join(homedir(), '.proma', 'computer-use.md'),
+  ]
+}
+
 function configRecordPath(): string {
-  return join(homedir(), '.proma', 'computer-use.md')
+  const candidates = configRecordCandidates()
+  return candidates.find((path) => existsSync(path)) ?? candidates[0]!
 }
 
 /** 从配置记录中读取 driver_path 行 */

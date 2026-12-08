@@ -8,8 +8,12 @@ import { existsSync } from 'fs'
 if (!app.isPackaged) {
   // 多个 worktree 可显式隔离开发实例，避免其中一个分支抢走另一分支的 Chromium SingletonLock。
   const instance = process.env.PROMA_DEV_INSTANCE?.replace(/[^a-zA-Z0-9_-]/g, '')
-  if (instance) app.setName(`Proma-${instance}`)
-  app.setPath('userData', join(app.getPath('appData'), instance ? `@proma/electron-dev-${instance}` : '@proma/electron-dev'))
+  if (instance) app.setName(`GLPOLY-${instance}`)
+  app.setPath('userData', join(app.getPath('appData'), instance ? `@glpoly/electron-dev-${instance}` : '@glpoly/electron-dev'))
+} else {
+  // 正式版：productName 是中文（开始菜单/快捷方式对用户友好），但 Chromium 的
+  // userData 目录用 ASCII，避免原生模块与缓存路径在非 ASCII 目录下的编码问题。
+  app.setPath('userData', join(app.getPath('appData'), 'GLPOLY-Workbench'))
 }
 
 // 单实例锁：防止重复启动同一个版本（dev/prod 因 userData 已隔离，互不影响）

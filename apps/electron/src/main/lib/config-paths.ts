@@ -13,30 +13,38 @@ import { rmSyncWithRetry } from './fs-retry'
 import { readJsonFileSafe, writeJsonFileAtomic } from './safe-file'
 
 /**
+ * 配置目录的品牌前缀。
+ *
+ * GLPOLY 定制版与上游 Proma 是**两个独立应用**：共用同一个 ~/.proma/ 会让
+ * 会话、工作区、设置互相覆盖。这里改成独立目录，两者可并存安装。
+ */
+const CONFIG_DIR_BASE = '.glpoly'
+
+/**
  * 获取配置目录名称
  *
- * 开发模式下返回 '.proma-dev'，正式版本返回 '.proma'。
+ * 开发模式下返回 '.glpoly-dev'，正式版本返回 '.glpoly'。
  *
  * 检测优先级：
- * 1. PROMA_DEV=1 环境变量（显式覆盖）
+ * 1. GLPOLY_DEV=1 环境变量（显式覆盖）
  * 2. Electron app.isPackaged（未打包 = 开发模式）
- * 3. 兜底 '.proma'
+ * 3. 兜底 '.glpoly'
  */
 let _configDirName: string | undefined
 
 export function getConfigDirName(): string {
   if (_configDirName === undefined) {
-    if (process.env.PROMA_DEV === '1') {
-      _configDirName = '.proma-dev'
+    if (process.env.GLPOLY_DEV === '1' || process.env.PROMA_DEV === '1') {
+      _configDirName = `${CONFIG_DIR_BASE}-dev`
     } else {
       try {
         const { app } = require('electron')
-        _configDirName = app.isPackaged ? '.proma' : '.proma-dev'
+        _configDirName = app.isPackaged ? CONFIG_DIR_BASE : `${CONFIG_DIR_BASE}-dev`
       } catch {
-        _configDirName = '.proma'
+        _configDirName = CONFIG_DIR_BASE
       }
     }
-    const mode = _configDirName === '.proma-dev' ? '开发模式' : '正式版本'
+    const mode = _configDirName.endsWith('-dev') ? '开发模式' : '正式版本'
     console.log(`[配置] 配置目录: ~/${_configDirName}/（${mode}）`)
   }
   return _configDirName
