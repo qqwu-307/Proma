@@ -6,6 +6,9 @@ import { listAgentWorkspaces } from './lib/agent-workspace-manager'
 import { isAgentSessionActive } from './lib/agent-service'
 import { createTrayMenuModel, type TrayRecentSessionItem } from './lib/tray-menu-model'
 
+/** 应用显示名（品牌化后与上游 Proma 区分） */
+const APP_DISPLAY_NAME = 'GLPOLY工作台'
+
 let tray: Tray | null = null
 
 export interface TrayActions {
@@ -157,7 +160,7 @@ export function createTray(actionsInput?: Partial<TrayActions>): Tray | null {
 
     tray = new Tray(image)
 
-    tray.setToolTip(process.platform === 'win32' ? '' : 'Proma')
+    tray.setToolTip(process.platform === 'win32' ? '' : APP_DISPLAY_NAME)
 
     updateTrayMenu(actions)
 
