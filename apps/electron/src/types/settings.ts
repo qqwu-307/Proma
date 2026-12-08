@@ -603,7 +603,22 @@ export const GLPOLY_IPC_CHANNELS = {
   SET_CREDENTIAL: 'glpoly:set-credential',
   /** 读取当前员工令牌（仅渲染进程自身使用，不回显给模型） */
   GET_CREDENTIAL: 'glpoly:get-credential',
+  /** 列出项目目录下的文件（替代 DSH 的 localFiles RPC 契约） */
+  LIST_LOCAL_FILES: 'glpoly:list-local-files',
+  /** 列出最近修改的文件 */
+  RECENT_LOCAL_FILES: 'glpoly:recent-local-files',
+  /** 用系统默认应用打开项目内文件 */
+  OPEN_LOCAL_FILE: 'glpoly:open-local-file',
 } as const
+
+/** 本机文件条目（与原 DSH local-files-contract 的 LocalFileEntry 对齐） */
+export interface GlpolyLocalFileEntry {
+  name: string
+  rel: string
+  dir: boolean
+  size: number
+  mtime: number
+}
 
 /** Cua Driver 探测结果（main → preload → renderer 共用） */
 export interface CuaDriverStatus {

@@ -1,5 +1,3 @@
-export const PANEL_ID = '@glpoly/dsh-client-ui-kb/panel'
-
 type Panel = 'home' | 'meeting' | 'mail' | 'customer' | 'analysis' | 'quality' | 'audit' | 'intel' | 'todo'
 type Destination = { customer: string; mail: { uid: number; reply: boolean } }
 

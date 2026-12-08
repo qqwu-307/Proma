@@ -17,7 +17,7 @@ export type AgentSkillsCapabilityTab = 'skills' | 'mcp' | 'memory'
 /** GLPOLY 业务面板标识（11 个，与服务端 kb-mcp 面板一一对应） */
 export type GlpolyPanelId =
   | 'home' | 'meeting' | 'mail' | 'customer' | 'analysis'
-  | 'quality' | 'audit' | 'intel' | 'todo' | 'workspace' | 'me'
+  | 'quality' | 'audit' | 'intel' | 'todo' | 'workspace' | 'me' | 'notes'
 
 /** 当前活跃视图（不持久化，每次启动默认显示对话） */
 export const activeViewAtom = atom<ActiveView>('conversations')

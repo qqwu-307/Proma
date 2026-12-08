@@ -5,24 +5,36 @@
  * 数据与权限全部在服务端（kb-mcp 每次请求按 permissions.json 重算），
  * 客户端只持员工 JWT 并随请求带 Authorization 头。
  *
- * 搬迁进度：情报监控 / 安全审计 / 统一待办 已接真实面板；
- * 其余面板保留占位，逐个替换。
+ * 面板来源：从 DSH 客户端原样搬迁（只改 import 路径 + 换宿主适配层）。
  */
 import * as React from 'react'
-import { useAtom } from 'jotai'
+import { useAtom, useAtomValue } from 'jotai'
 import {
   LayoutGrid, ListChecks, Compass, TrendingUp, Mail, Mic,
-  FlaskConical, ShieldCheck, Radar, FolderOpen, UserRound,
+  FlaskConical, ShieldCheck, Radar, FolderOpen, UserRound, NotebookPen,
   type LucideIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { glpolyPanelAtom, type GlpolyPanelId } from '@/atoms/active-view'
+import { agentWorkspacesAtom, currentAgentWorkspaceIdAtom } from '@/atoms/agent-atoms'
 import { bindElectronHostCredential, hydrateTokenFromHost, readToken } from './lib/auth'
 import { bindNavigation } from './lib/navigation'
+import { bindLocalFilesWorkspace } from './lib/localFiles'
+import { bindOpener } from './lib/open'
+import type { KbView } from './lib/desktopTicket'
 import { GlpolyLoginGate } from './GlpolyLoginGate'
-import { IntelPane } from './panes/IntelPane'
-import { AuditPane } from './panes/AuditPane'
+import { HomePane } from './panes/HomePane'
 import { TodoPane } from './panes/TodoPane'
+import { CustomerPane } from './panes/CustomerPane'
+import { QualityPane } from './panes/QualityPane'
+import { MailPane } from './panes/MailPane'
+import { NotesPane } from './panes/NotesPane'
+import { AuditPane } from './panes/AuditPane'
+import { IntelPane } from './panes/IntelPane'
+import { WorkspacePane } from './panes/WorkspacePane'
+import { MyPane } from './panes/MyPane'
+import { KbPane } from './KbPane'
+import { AnalysisFrame } from './AnalysisFrame'
 
 interface GlpolyPanelDef {
   id: GlpolyPanelId
@@ -38,6 +50,7 @@ const GLPOLY_PANELS: readonly GlpolyPanelDef[] = [
   { id: 'quality', label: '品质分析', hint: '客诉 / 制程异常总览 + 型号速查', icon: TrendingUp },
   { id: 'mail', label: '邮箱', hint: '往来邮件归档进知识库', icon: Mail },
   { id: 'meeting', label: 'AI 听记', hint: '边开会边记录，自动转待办', icon: Mic },
+  { id: 'notes', label: '笔记', hint: '随记与 Markdown 笔记', icon: NotebookPen },
   { id: 'analysis', label: '研发分析', hint: '研发数据洞察', icon: FlaskConical },
   { id: 'audit', label: '安全审计', hint: '操作留痕与风险扫描', icon: ShieldCheck },
   { id: 'intel', label: '情报监控', hint: '竞品 / 招投标情报', icon: Radar },
@@ -45,42 +58,23 @@ const GLPOLY_PANELS: readonly GlpolyPanelDef[] = [
   { id: 'me', label: '我的', hint: '身份 / 权限 / 版本', icon: UserRound },
 ]
 
-/** 已接真实面板的面板 id */
-const READY_PANELS = new Set<GlpolyPanelId>(['todo', 'audit', 'intel'])
-
-/** 面板体占位：尚未搬迁的面板。 */
-function PanelPlaceholder({ panel }: { panel: GlpolyPanelDef }): React.ReactElement {
-  return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 text-muted-foreground">
-      <panel.icon size={40} strokeWidth={1.25} className="opacity-50" />
-      <div className="text-sm font-medium">「{panel.label}」面板待迁移</div>
-      <div className="text-xs text-muted-foreground/70">
-        服务端接口已通，底座接入后原样搬迁。
-      </div>
-    </div>
-  )
-}
-
-/** 按当前面板渲染真实组件 */
-function renderPane(panelId: GlpolyPanelId): React.ReactElement | null {
-  switch (panelId) {
-    case 'todo':
-      return <TodoPane />
-    case 'audit':
-      return <AuditPane />
-    case 'intel':
-      return <IntelPane />
-    default:
-      return null
-  }
-}
-
 export function GlpolyWorkbench(): React.ReactElement {
   const [panelId, setPanelId] = useAtom(glpolyPanelAtom)
   const current = GLPOLY_PANELS.find((p) => p.id === panelId) ?? GLPOLY_PANELS[0]!
   const [signedIn, setSignedIn] = React.useState<boolean>(() => readToken() !== '')
+  // 本机文件服务必须绑定真实工作区，否则资料面板会读到别的目录
+  const workspaceId = useAtomValue(currentAgentWorkspaceIdAtom)
+  const workspaces = useAtomValue(agentWorkspacesAtom)
+  const workspaceSlug = workspaces.find((w) => w.id === workspaceId)?.slug ?? null
+  /** 资料面板的文件导航状态（openWorkspace 触发） */
+  const [workspaceNav, setWorkspaceNav] = React.useState<{ file: string | undefined; revision: number }>({
+    file: undefined,
+    revision: 0,
+  })
+  /** 知识库 iframe 视图（openKnowledgeBase 触发） */
+  const [kbView, setKbView] = React.useState<KbView | null>(null)
 
-  // 绑定 Electron 凭据桥 + 冷启动恢复令牌 + 面板间跳转
+  // 绑定凭据桥 + 冷启动恢复令牌
   React.useEffect(() => {
     const unbind = bindElectronHostCredential()
     void hydrateTokenFromHost().then(() => {
@@ -89,21 +83,65 @@ export function GlpolyWorkbench(): React.ReactElement {
     return unbind
   }, [])
 
+  // 面板间跳转与知识库视图
   React.useEffect(() => {
-    return bindNavigation(
+    const unbindNav = bindNavigation(
       (panel) => {
-        // 面板跳转：映射到本工作台的面板 id
         const target = panel as GlpolyPanelId
         if (GLPOLY_PANELS.some((p) => p.id === target)) setPanelId(target)
       },
-      () => {
-        // 资料面板尚未搬迁，先切到占位
+      (file) => {
+        setWorkspaceNav((prev) => ({ file, revision: prev.revision + 1 }))
         setPanelId('workspace')
       },
     )
+    const unbindOpener = bindOpener((view) => {
+      setKbView(view)
+      setPanelId('meeting')
+    })
+    return () => {
+      unbindNav()
+      unbindOpener()
+    }
   }, [setPanelId])
 
-  const pane = signedIn ? renderPane(panelId) : null
+  // 本机文件服务按当前工作区绑定
+  React.useEffect(() => {
+    if (!workspaceSlug) return undefined
+    return bindLocalFilesWorkspace(workspaceSlug)
+  }, [workspaceSlug])
+
+  const renderPane = (): React.ReactNode => {
+    switch (panelId) {
+      case 'home':
+        return <HomePane />
+      case 'todo':
+        return <TodoPane />
+      case 'customer':
+        return <CustomerPane />
+      case 'quality':
+        return <QualityPane />
+      case 'mail':
+        return <MailPane />
+      case 'notes':
+        return <NotesPane />
+      case 'audit':
+        return <AuditPane />
+      case 'intel':
+        return <IntelPane />
+      case 'workspace':
+        return <WorkspacePane navigation={workspaceNav} />
+      case 'me':
+        return <MyPane />
+      case 'meeting':
+        // AI 听记走服务端页面（iframe），首次进入默认 memory 视图
+        return <KbPane initialView={kbView ?? 'meeting'} />
+      case 'analysis':
+        return <AnalysisFrame />
+      default:
+        return null
+    }
+  }
 
   return (
     <div className="flex h-full min-h-0 flex-1 overflow-hidden">
@@ -129,9 +167,7 @@ export function GlpolyWorkbench(): React.ReactElement {
               >
                 <panel.icon size={16} strokeWidth={active ? 2.2 : 1.8} className="shrink-0" />
                 <span className="truncate">{panel.label}</span>
-                {READY_PANELS.has(panel.id) && (
-                  <span className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500/70" title="已接入" />
-                )}
+                <span className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500/70" title="已接入" />
               </button>
             )
           })}
@@ -146,13 +182,7 @@ export function GlpolyWorkbench(): React.ReactElement {
           <span className="ml-1 truncate text-xs text-muted-foreground">{current.hint}</span>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
-          {!signedIn ? (
-            <GlpolyLoginGate onSignedIn={() => setSignedIn(true)} />
-          ) : pane ? (
-            pane
-          ) : (
-            <PanelPlaceholder panel={current} />
-          )}
+          {!signedIn ? <GlpolyLoginGate onSignedIn={() => setSignedIn(true)} /> : renderPane()}
         </div>
       </div>
     </div>

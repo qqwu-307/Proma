@@ -309,6 +309,7 @@ import { getCachedDefaultAppInfo, saveCachedDefaultAppInfo } from './lib/default
 import { calculateStorageStats, cleanupStorage, cleanupTempFiles } from './lib/storage-service'
 import { detectCuaDriver } from './lib/cua-driver-service'
 import { clearGlpolyCredential, getGlpolyCredential, setGlpolyCredential } from './lib/glpoly-credential-store'
+import { listLocalFiles, openLocalFile, recentLocalFiles } from './lib/glpoly-local-files-service'
 import type { CleanupOptions } from './lib/storage-service'
 import {
   listAgentWorkspaces,
@@ -5472,6 +5473,18 @@ export function registerIpcHandlers(): void {
 
   ipcMain.handle(GLPOLY_IPC_CHANNELS.GET_CREDENTIAL, async (_, name?: string) => {
     return getGlpolyCredential(name)
+  })
+
+  ipcMain.handle(GLPOLY_IPC_CHANNELS.LIST_LOCAL_FILES, async (_, workspaceSlug: string, relPath?: string) => {
+    return listLocalFiles(workspaceSlug, relPath ?? '')
+  })
+
+  ipcMain.handle(GLPOLY_IPC_CHANNELS.RECENT_LOCAL_FILES, async (_, workspaceSlug: string, hours: number) => {
+    return recentLocalFiles(workspaceSlug, hours)
+  })
+
+  ipcMain.handle(GLPOLY_IPC_CHANNELS.OPEN_LOCAL_FILE, async (_, workspaceSlug: string, relPath: string) => {
+    await openLocalFile(workspaceSlug, relPath)
   })
 
   // ===== Computer Use（Cua Driver） =====

@@ -1329,6 +1329,12 @@ export interface ElectronAPI {
   setGlpolyCredential: (name: string, value: string) => Promise<void>
   /** 读取当前员工令牌 */
   getGlpolyCredential: (name?: string) => Promise<string>
+  /** 列出项目目录文件 */
+  listGlpolyLocalFiles: (workspaceSlug: string, relPath?: string) => Promise<import('../types').GlpolyLocalFileEntry[]>
+  /** 列出最近修改文件 */
+  recentGlpolyLocalFiles: (workspaceSlug: string, hours: number) => Promise<import('../types').GlpolyLocalFileEntry[]>
+  /** 用系统默认应用打开文件 */
+  openGlpolyLocalFile: (workspaceSlug: string, relPath: string) => Promise<void>
 
   // ===== 定时任务（Automation）=====
   /** 获取全部定时任务 */
@@ -3081,6 +3087,18 @@ const electronAPI: ElectronAPI = {
 
   getGlpolyCredential: (name?: string) => {
     return ipcRenderer.invoke(GLPOLY_IPC_CHANNELS.GET_CREDENTIAL, name)
+  },
+
+  listGlpolyLocalFiles: (workspaceSlug: string, relPath?: string) => {
+    return ipcRenderer.invoke(GLPOLY_IPC_CHANNELS.LIST_LOCAL_FILES, workspaceSlug, relPath)
+  },
+
+  recentGlpolyLocalFiles: (workspaceSlug: string, hours: number) => {
+    return ipcRenderer.invoke(GLPOLY_IPC_CHANNELS.RECENT_LOCAL_FILES, workspaceSlug, hours)
+  },
+
+  openGlpolyLocalFile: (workspaceSlug: string, relPath: string) => {
+    return ipcRenderer.invoke(GLPOLY_IPC_CHANNELS.OPEN_LOCAL_FILE, workspaceSlug, relPath)
   },
 
   // ===== 定时任务（Automation）=====
