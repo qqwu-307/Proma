@@ -42,6 +42,7 @@ import { downloadInstaller, launchInstaller } from '../installer-downloader'
 import { fetchInstallerManifest, findInstallerSource } from '../installer-manifest'
 import { shouldOfferWindowsShellInstaller } from './windows-shell-installer'
 import { buildPiCollaborationTools } from '../agent-collaboration-tools'
+import { buildPiProjectRulesTools } from './pi-project-rules-tools'
 import { serializePiToolResultPayload } from './pi-tool-result-json'
 import { configureWorkspaceMcp, listWorkspaceMcpServers } from '../mcp-configuration-service'
 import { getVisionRelayRouteLabel, inspectImageWithVisionRelay, isVisionRelayConfigured, isVisionRelayEligibleForModel } from '../vision-relay-service'
@@ -1627,6 +1628,17 @@ export async function buildPiBuiltinTools(
     tools.push(...buildAgentWorktreeTools(sdk, ctx))
   } catch (error) {
     console.error('[Pi 桥接] 注入 Worktree 选择工具失败:', error)
+  }
+
+  // 项目规则与项目地图：复用 project-instruction-resolver，只处理已授权项目根内的文件。
+  try {
+    tools.push(...buildPiProjectRulesTools(sdk, {
+      workspaceSlug: ctx.workspaceSlug,
+      agentCwd: ctx.agentCwd,
+      triggeredBy: ctx.triggeredBy,
+    }))
+  } catch (error) {
+    console.error('[Pi 桥接] 注入项目规则工具失败:', error)
   }
 
   // Agent 终端以可见 PTY 承接直接执行；无用户在场的自动任务/子 Agent 不会获得该能力。

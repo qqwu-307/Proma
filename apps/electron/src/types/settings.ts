@@ -319,6 +319,11 @@ export interface AppSettings {
   environmentCheckSkipped?: boolean
   /** 最后一次环境检测结果（缓存） */
   lastEnvironmentCheck?: EnvironmentCheckResult
+  /**
+   * 项目地图复查记录：key 为规范化项目根路径，value 为上次实际完成的复查。
+   * 仅由 ProjectMapReviewComplete 在核验后写入，不复用于推导其他状态。
+   */
+  projectMapReviews?: Record<string, { reviewedAt: number; revision: string; summary: string }>
   /** 是否启用桌面通知 */
   notificationsEnabled?: boolean
   /** 是否启用通知提示音（阻塞 Hook 触发时播放） */
