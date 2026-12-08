@@ -15,10 +15,17 @@ export const BASE = API_ORIGIN
 export { TOKEN_KEY } from './lib/auth'
 
 /** Views offered by the pane, in display order. */
+/**
+ * 可切换的服务端视图。
+ *
+ * 不要加 `mail`：服务端 `/kb/mail` 实测 404（该页不存在），
+ * 邮箱走原生 MailPane，不需要这里的「邮箱导入」入口。
+ * 2026-12-08 实测：/kb/memory 与 /kb/analysis 无票 401；
+ * /kb/meeting 与 /kb/docs 无票 302 → /kb/。
+ */
 const VIEWS = [
   { id: 'memory', label: '我的记忆' },
   { id: 'meeting', label: 'AI 会议听记' },
-  { id: 'mail', label: '邮箱导入' },
   { id: 'docs', label: '文档清单' },
 ] as const
 
