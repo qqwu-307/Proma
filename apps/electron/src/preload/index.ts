@@ -7,7 +7,7 @@
 
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { IPC_CHANNELS, CHANNEL_IPC_CHANNELS, CHAT_IPC_CHANNELS, AGENT_IPC_CHANNELS, ENVIRONMENT_IPC_CHANNELS, INSTALLER_IPC_CHANNELS, PROXY_IPC_CHANNELS, GITHUB_RELEASE_IPC_CHANNELS, SYSTEM_PROMPT_IPC_CHANNELS, CHAT_TOOL_IPC_CHANNELS, FEISHU_IPC_CHANNELS, DINGTALK_IPC_CHANNELS, SLACK_IPC_CHANNELS, WECHAT_IPC_CHANNELS, AUTOMATION_IPC_CHANNELS, PLANNING_IPC_CHANNELS, VAULT_IPC_CHANNELS, AGENT_ISLAND_IPC_CHANNELS, TERMINAL_IPC_CHANNELS } from '@proma/shared'
-import { USER_PROFILE_IPC_CHANNELS, SETTINGS_IPC_CHANNELS, SCRATCH_PAD_IPC_CHANNELS, APP_ICON_IPC_CHANNELS, DOCK_BADGE_IPC_CHANNELS, STORAGE_IPC_CHANNELS, CUA_IPC_CHANNELS } from '../types'
+import { USER_PROFILE_IPC_CHANNELS, SETTINGS_IPC_CHANNELS, SCRATCH_PAD_IPC_CHANNELS, APP_ICON_IPC_CHANNELS, DOCK_BADGE_IPC_CHANNELS, STORAGE_IPC_CHANNELS, CUA_IPC_CHANNELS, GLPOLY_IPC_CHANNELS } from '../types'
 import type { CuaDriverStatus } from '../types'
 import type {
   RuntimeStatus,
@@ -1322,6 +1322,13 @@ export interface ElectronAPI {
   detectCuaDriver: () => Promise<CuaDriverStatus>
   /** 在系统浏览器打开 Cua Driver 官方文档 */
   openCuaGuide: () => Promise<void>
+
+  // ===== GLPOLY 业务工作台 =====
+
+  /** 保存或清除员工令牌（主进程持有，供 MCP 与模型网关共用） */
+  setGlpolyCredential: (name: string, value: string) => Promise<void>
+  /** 读取当前员工令牌 */
+  getGlpolyCredential: (name?: string) => Promise<string>
 
   // ===== 定时任务（Automation）=====
   /** 获取全部定时任务 */
@@ -3066,6 +3073,14 @@ const electronAPI: ElectronAPI = {
 
   openCuaGuide: () => {
     return ipcRenderer.invoke(CUA_IPC_CHANNELS.OPEN_GUIDE)
+  },
+
+  setGlpolyCredential: (name: string, value: string) => {
+    return ipcRenderer.invoke(GLPOLY_IPC_CHANNELS.SET_CREDENTIAL, name, value)
+  },
+
+  getGlpolyCredential: (name?: string) => {
+    return ipcRenderer.invoke(GLPOLY_IPC_CHANNELS.GET_CREDENTIAL, name)
   },
 
   // ===== 定时任务（Automation）=====

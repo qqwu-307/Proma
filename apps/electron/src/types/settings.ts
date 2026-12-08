@@ -597,6 +597,14 @@ export const CUA_IPC_CHANNELS = {
   OPEN_GUIDE: 'cua:open-guide',
 } as const
 
+/** GLPOLY 业务工作台 IPC 通道 */
+export const GLPOLY_IPC_CHANNELS = {
+  /** 保存/清除员工令牌（主进程持有，供 MCP 与模型网关共用） */
+  SET_CREDENTIAL: 'glpoly:set-credential',
+  /** 读取当前员工令牌（仅渲染进程自身使用，不回显给模型） */
+  GET_CREDENTIAL: 'glpoly:get-credential',
+} as const
+
 /** Cua Driver 探测结果（main → preload → renderer 共用） */
 export interface CuaDriverStatus {
   /** 是否找到可执行文件 */

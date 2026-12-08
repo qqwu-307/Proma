@@ -1,11 +1,12 @@
 /**
  * GlpolyWorkbench - GLPOLY 业务工作台（方案 C 定制层入口）
  *
- * 这是从 DSH 迁移过来的业务面板容器：左侧 11 个业务面板导航，主区渲染当前面板。
- * 当前是骨架阶段——面板导航与容器已就绪，各面板体后续从 glpoly-kb 插件逐个搬迁。
- *
+ * 左侧 11 个业务面板导航，主区渲染当前面板。
  * 数据与权限全部在服务端（kb-mcp 每次请求按 permissions.json 重算），
  * 客户端只持员工 JWT 并随请求带 Authorization 头。
+ *
+ * 搬迁进度：情报监控 / 安全审计 / 统一待办 已接真实面板；
+ * 其余面板保留占位，逐个替换。
  */
 import * as React from 'react'
 import { useAtom } from 'jotai'
@@ -16,6 +17,12 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { glpolyPanelAtom, type GlpolyPanelId } from '@/atoms/active-view'
+import { bindElectronHostCredential, hydrateTokenFromHost, readToken } from './lib/auth'
+import { bindNavigation } from './lib/navigation'
+import { GlpolyLoginGate } from './GlpolyLoginGate'
+import { IntelPane } from './panes/IntelPane'
+import { AuditPane } from './panes/AuditPane'
+import { TodoPane } from './panes/TodoPane'
 
 interface GlpolyPanelDef {
   id: GlpolyPanelId
@@ -38,22 +45,65 @@ const GLPOLY_PANELS: readonly GlpolyPanelDef[] = [
   { id: 'me', label: '我的', hint: '身份 / 权限 / 版本', icon: UserRound },
 ]
 
-/** 面板体占位：后续逐个替换成真实面板组件。 */
+/** 已接真实面板的面板 id */
+const READY_PANELS = new Set<GlpolyPanelId>(['todo', 'audit', 'intel'])
+
+/** 面板体占位：尚未搬迁的面板。 */
 function PanelPlaceholder({ panel }: { panel: GlpolyPanelDef }): React.ReactElement {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 text-muted-foreground">
       <panel.icon size={40} strokeWidth={1.25} className="opacity-50" />
       <div className="text-sm font-medium">「{panel.label}」面板待迁移</div>
       <div className="text-xs text-muted-foreground/70">
-        现有代码已就绪，服务端接口已通，Proma 底座接入后原样搬迁。
+        服务端接口已通，底座接入后原样搬迁。
       </div>
     </div>
   )
 }
 
+/** 按当前面板渲染真实组件 */
+function renderPane(panelId: GlpolyPanelId): React.ReactElement | null {
+  switch (panelId) {
+    case 'todo':
+      return <TodoPane />
+    case 'audit':
+      return <AuditPane />
+    case 'intel':
+      return <IntelPane />
+    default:
+      return null
+  }
+}
+
 export function GlpolyWorkbench(): React.ReactElement {
   const [panelId, setPanelId] = useAtom(glpolyPanelAtom)
   const current = GLPOLY_PANELS.find((p) => p.id === panelId) ?? GLPOLY_PANELS[0]!
+  const [signedIn, setSignedIn] = React.useState<boolean>(() => readToken() !== '')
+
+  // 绑定 Electron 凭据桥 + 冷启动恢复令牌 + 面板间跳转
+  React.useEffect(() => {
+    const unbind = bindElectronHostCredential()
+    void hydrateTokenFromHost().then(() => {
+      if (readToken() !== '') setSignedIn(true)
+    })
+    return unbind
+  }, [])
+
+  React.useEffect(() => {
+    return bindNavigation(
+      (panel) => {
+        // 面板跳转：映射到本工作台的面板 id
+        const target = panel as GlpolyPanelId
+        if (GLPOLY_PANELS.some((p) => p.id === target)) setPanelId(target)
+      },
+      () => {
+        // 资料面板尚未搬迁，先切到占位
+        setPanelId('workspace')
+      },
+    )
+  }, [setPanelId])
+
+  const pane = signedIn ? renderPane(panelId) : null
 
   return (
     <div className="flex h-full min-h-0 flex-1 overflow-hidden">
@@ -79,13 +129,16 @@ export function GlpolyWorkbench(): React.ReactElement {
               >
                 <panel.icon size={16} strokeWidth={active ? 2.2 : 1.8} className="shrink-0" />
                 <span className="truncate">{panel.label}</span>
+                {READY_PANELS.has(panel.id) && (
+                  <span className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500/70" title="已接入" />
+                )}
               </button>
             )
           })}
         </div>
       </div>
 
-      {/* 主区：渲染当前面板 */}
+      {/* 主区 */}
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-center gap-2.5 border-b border-border/60 px-4 py-3">
           <current.icon size={17} className="shrink-0 text-primary" />
@@ -93,7 +146,13 @@ export function GlpolyWorkbench(): React.ReactElement {
           <span className="ml-1 truncate text-xs text-muted-foreground">{current.hint}</span>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <PanelPlaceholder panel={current} />
+          {!signedIn ? (
+            <GlpolyLoginGate onSignedIn={() => setSignedIn(true)} />
+          ) : pane ? (
+            pane
+          ) : (
+            <PanelPlaceholder panel={current} />
+          )}
         </div>
       </div>
     </div>
