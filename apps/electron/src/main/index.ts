@@ -53,7 +53,6 @@ function registerProtocolsAndHandlers(): void {
 
 import { getSettings, updateSettings } from './lib/settings-service'
 import { handlePromaFileRequest } from './lib/local-file-protocol'
-import { installGlpolyEmbedHeaders } from './lib/glpoly-embed-service'
 
 // 处理 EPIPE 错误：当 stdout/stderr 管道被关闭时（如 electronmon 重启），忽略写入错误
 // 这在开发环境热重载时经常发生，不影响应用功能
@@ -728,13 +727,6 @@ async function bootstrap(): Promise<void> {
   // 协议只接受主进程签发的 opaque token，不解析 renderer 提供的绝对路径。
   protocol.handle('proma-file', handlePromaFileRequest)
 
-  // 允许 GLPOLY 业务页在应用内嵌入：服务端 CSP 只放行 'self' 与 dsh-app:，
-  // 这里是本应用 session 内的响应头改写，不动服务端配置。
-  try {
-    installGlpolyEmbedHeaders()
-  } catch (error) {
-    console.error('[GLPOLY] 安装嵌入响应头改写失败:', error)
-  }
 
   // 初始化运行时环境。Node.js 仅由 npx / npm 型 MCP 在实际连接时使用，
   // 或由用户从设置手动检测；启动时不应将其作为 Agent 的前置要求。

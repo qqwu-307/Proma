@@ -609,7 +609,23 @@ export const GLPOLY_IPC_CHANNELS = {
   RECENT_LOCAL_FILES: 'glpoly:recent-local-files',
   /** 用系统默认应用打开项目内文件 */
   OPEN_LOCAL_FILE: 'glpoly:open-local-file',
+  /** 显示原生嵌入式 WebContentsView（替代 iframe 嵌服务端页） */
+  EMBED_SHOW: 'glpoly:embed-show',
+  /** 更新嵌入视图位置 */
+  EMBED_SET_BOUNDS: 'glpoly:embed-set-bounds',
+  /** 隐藏嵌入视图 */
+  EMBED_HIDE: 'glpoly:embed-hide',
+  /** 销毁嵌入视图 */
+  EMBED_DESTROY: 'glpoly:embed-destroy',
 } as const
+
+/** 嵌入视图的矩形（CSS 像素，由渲染进程上报） */
+export interface GlpolyEmbedBounds {
+  x: number
+  y: number
+  width: number
+  height: number
+}
 
 /** 本机文件条目（与原 DSH local-files-contract 的 LocalFileEntry 对齐） */
 export interface GlpolyLocalFileEntry {

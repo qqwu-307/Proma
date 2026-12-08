@@ -1335,6 +1335,14 @@ export interface ElectronAPI {
   recentGlpolyLocalFiles: (workspaceSlug: string, hours: number) => Promise<import('../types').GlpolyLocalFileEntry[]>
   /** 用系统默认应用打开文件 */
   openGlpolyLocalFile: (workspaceSlug: string, relPath: string) => Promise<void>
+  /** 显示原生嵌入视图（替代 iframe） */
+  showGlpolyEmbed: (url: string, bounds: import('../types').GlpolyEmbedBounds) => Promise<void>
+  /** 更新嵌入视图位置 */
+  setGlpolyEmbedBounds: (bounds: import('../types').GlpolyEmbedBounds) => Promise<void>
+  /** 隐藏嵌入视图 */
+  hideGlpolyEmbed: () => Promise<void>
+  /** 销毁嵌入视图 */
+  destroyGlpolyEmbed: () => Promise<void>
 
   // ===== 定时任务（Automation）=====
   /** 获取全部定时任务 */
@@ -3099,6 +3107,22 @@ const electronAPI: ElectronAPI = {
 
   openGlpolyLocalFile: (workspaceSlug: string, relPath: string) => {
     return ipcRenderer.invoke(GLPOLY_IPC_CHANNELS.OPEN_LOCAL_FILE, workspaceSlug, relPath)
+  },
+
+  showGlpolyEmbed: (url: string, bounds: import('../types').GlpolyEmbedBounds) => {
+    return ipcRenderer.invoke(GLPOLY_IPC_CHANNELS.EMBED_SHOW, url, bounds)
+  },
+
+  setGlpolyEmbedBounds: (bounds: import('../types').GlpolyEmbedBounds) => {
+    return ipcRenderer.invoke(GLPOLY_IPC_CHANNELS.EMBED_SET_BOUNDS, bounds)
+  },
+
+  hideGlpolyEmbed: () => {
+    return ipcRenderer.invoke(GLPOLY_IPC_CHANNELS.EMBED_HIDE)
+  },
+
+  destroyGlpolyEmbed: () => {
+    return ipcRenderer.invoke(GLPOLY_IPC_CHANNELS.EMBED_DESTROY)
   },
 
   // ===== 定时任务（Automation）=====

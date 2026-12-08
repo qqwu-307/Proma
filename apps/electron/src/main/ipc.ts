@@ -310,6 +310,7 @@ import { calculateStorageStats, cleanupStorage, cleanupTempFiles } from './lib/s
 import { detectCuaDriver } from './lib/cua-driver-service'
 import { clearGlpolyCredential, getGlpolyCredential, setGlpolyCredential } from './lib/glpoly-credential-store'
 import { listLocalFiles, openLocalFile, recentLocalFiles } from './lib/glpoly-local-files-service'
+import { destroyEmbed, hideEmbed, setEmbedBounds, showEmbed } from './lib/glpoly-embed-view-service'
 import type { CleanupOptions } from './lib/storage-service'
 import {
   listAgentWorkspaces,
@@ -5485,6 +5486,29 @@ export function registerIpcHandlers(): void {
 
   ipcMain.handle(GLPOLY_IPC_CHANNELS.OPEN_LOCAL_FILE, async (_, workspaceSlug: string, relPath: string) => {
     await openLocalFile(workspaceSlug, relPath)
+  })
+
+  // 原生嵌入视图：用 WebContentsView 替代 iframe，让服务端登录 cookie 成为一方上下文。
+  ipcMain.handle(
+    GLPOLY_IPC_CHANNELS.EMBED_SHOW,
+    async (_, url: string, bounds: { x: number; y: number; width: number; height: number }) => {
+      showEmbed(url, bounds)
+    },
+  )
+
+  ipcMain.handle(
+    GLPOLY_IPC_CHANNELS.EMBED_SET_BOUNDS,
+    async (_, bounds: { x: number; y: number; width: number; height: number }) => {
+      setEmbedBounds(bounds)
+    },
+  )
+
+  ipcMain.handle(GLPOLY_IPC_CHANNELS.EMBED_HIDE, async () => {
+    hideEmbed()
+  })
+
+  ipcMain.handle(GLPOLY_IPC_CHANNELS.EMBED_DESTROY, async () => {
+    destroyEmbed()
   })
 
   // ===== Computer Use（Cua Driver） =====
