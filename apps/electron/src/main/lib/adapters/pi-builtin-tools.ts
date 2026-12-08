@@ -43,6 +43,7 @@ import { fetchInstallerManifest, findInstallerSource } from '../installer-manife
 import { shouldOfferWindowsShellInstaller } from './windows-shell-installer'
 import { buildPiCollaborationTools } from '../agent-collaboration-tools'
 import { buildPiProjectRulesTools } from './pi-project-rules-tools'
+import { buildPiMemoryTools } from './pi-memory-tools'
 import { serializePiToolResultPayload } from './pi-tool-result-json'
 import { configureWorkspaceMcp, listWorkspaceMcpServers } from '../mcp-configuration-service'
 import { getVisionRelayRouteLabel, inspectImageWithVisionRelay, isVisionRelayConfigured, isVisionRelayEligibleForModel } from '../vision-relay-service'
@@ -1639,6 +1640,16 @@ export async function buildPiBuiltinTools(
     }))
   } catch (error) {
     console.error('[Pi 桥接] 注入项目规则工具失败:', error)
+  }
+
+  // 协作记忆：版本校验写入 + 历史快照 + 检索；只操作当前工作区 memory/。
+  try {
+    tools.push(...buildPiMemoryTools(sdk, {
+      workspaceSlug: ctx.workspaceSlug,
+      triggeredBy: ctx.triggeredBy,
+    }))
+  } catch (error) {
+    console.error('[Pi 桥接] 注入记忆工具失败:', error)
   }
 
   // Agent 终端以可见 PTY 承接直接执行；无用户在场的自动任务/子 Agent 不会获得该能力。
