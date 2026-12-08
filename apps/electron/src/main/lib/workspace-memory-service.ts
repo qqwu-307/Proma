@@ -37,9 +37,12 @@ function historyDir(memoryDir: string): string {
   return join(memoryDir, '.history')
 }
 
-/** 归档目录 */
+/**
+ * 归档目录：按 L0-L5 分层设计的 L5「原始层」语义，
+ * 归档即沉淀到只加不减的 .raw/ 下，而不是另建一套 .archive/。
+ */
 function archiveDir(memoryDir: string): string {
-  return join(memoryDir, '.archive')
+  return join(memoryDir, '.raw', 'archived')
 }
 
 /** 把相对路径约束在 memory 目录内 */
@@ -51,8 +54,13 @@ function resolveInsideMemory(memoryDir: string, relativePath: string): string {
     throw new Error('禁止传入绝对路径')
   }
   const normalized = relativePath.replace(/\\/g, '/')
-  if (normalized.startsWith('.history/') || normalized.startsWith('.archive/')) {
-    throw new Error('该路径由记忆历史/归档机制管理，不能直接写入')
+  if (
+    normalized.startsWith('.history/') ||
+    normalized.startsWith('.archive/') ||
+    normalized.startsWith('.raw/') ||
+    normalized.startsWith('.pending/')
+  ) {
+    throw new Error('该路径由记忆历史/原始层/待确认机制管理，不能直接写入')
   }
   const resolved = resolve(memoryDir, normalized)
   const rel = relative(memoryDir, resolved)
@@ -101,7 +109,13 @@ function entryOf(memoryDir: string, absPath: string): MemoryFileEntry | null {
   }
 }
 
-/** 递归列出记忆文件（跳过隐藏目录与隐藏文件） */
+/**
+ * 由自身工具管理的结构性目录：不参与「主题文件」枚举，避免场景/私密分层
+ * 被当成普通记忆主题重复统计。
+ */
+const STRUCTURAL_DIRS = new Set(['scenes', 'personal'])
+
+/** 递归列出记忆主题文件（跳过隐藏目录、结构性目录与隐藏文件） */
 function listMemoryFiles(memoryDir: string, currentDir = memoryDir, depth = 0, out: string[] = []): string[] {
   if (depth > 4) return out
   let entries: import('node:fs').Dirent[]
@@ -114,6 +128,8 @@ function listMemoryFiles(memoryDir: string, currentDir = memoryDir, depth = 0, o
     if (entry.name.startsWith('.')) continue
     const absPath = join(currentDir, entry.name)
     if (entry.isDirectory()) {
+      // 顶层结构性目录由专用工具管理，不作为主题递归
+      if (depth === 0 && STRUCTURAL_DIRS.has(entry.name)) continue
       listMemoryFiles(memoryDir, absPath, depth + 1, out)
     } else if (entry.isFile() && /\.md$/i.test(entry.name)) {
       out.push(absPath)

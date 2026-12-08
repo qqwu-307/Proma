@@ -42,6 +42,11 @@ interface SystemPromptContext {
   memoryGuidance?: WorkspaceMemoryGuidance
   /** 惰性周检命中时才提供；它只邀请用户复查，绝不自动读写历史。 */
   memoryRefreshOpportunity?: { memoryUpdatedAt?: number; newestSessionAt: number; newerSessionCount: number }
+  /**
+   * L0-L5 分层记忆注入片段（宪法 / 场景索引 / 待确认候选）。
+   * 由 workspace-layered-memory-service 生成；为空时跳过该段。
+   */
+  layeredMemoryPrompt?: string
 }
 
 function buildWorkspacePaths(
@@ -165,6 +170,7 @@ ${agentsMaintenanceRequirement}
 - 两份 \`AGENTS.md\` 的职责不得重叠。项目事实写项目根；Proma 特有规则写工作区文件并链接项目根。工作区 \`AGENTS.md\` 不得枚举已安装或可用的 Skills：它们已由系统提示词动态注入。优先维护已有 \`<!-- proma:... -->\` 受管区块；没有时只追加紧凑区块，绝不整体重写或覆盖用户手写规则。
 - 长期记忆根固定为工作区 \`memory/\`，不是项目根或会话工作台的 \`.claude/memory/\`。不要读取、创建或修改后者；旧目录仅由 Proma 的安全迁移处理。
 - 写入协作记忆前，先读取 \`MEMORY.md\`、\`user-profile.md\` 与相关主题文件；对用户直接表达、已验证或重复出现，且会影响未来协作判断的稳定知识做最小写入。若记忆时间敏感、状态会更新，或记录具有后续判断价值的阶段性进展，必须在对应正文相邻标注事实/状态的发生、生效或截至时间（至少日期；日内顺序、截止点或时区会影响判断时写明时间和时区）；不得以文件修改时间替代。稳定事实无需额外添加时间戳。普通写入直接完成后告知，不得先追问“要不要记住/是否更新”；不要从单次行为推断。`,
+    ctx.layeredMemoryPrompt,
     ctx.memoryGuidance?.needsCollaborationProfile && workspace
       ? `## 协作知识状态
 当前尚未建立 \`memory/user-profile.md\`。这是状态提醒，不要求你立即收集资料；仅在当前任务自然暴露出高价值协作信号时，按项目根 \`AGENTS.md\` 的知识演进约定渐进处理。`

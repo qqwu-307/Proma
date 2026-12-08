@@ -45,6 +45,7 @@ import { buildPiCollaborationTools } from '../agent-collaboration-tools'
 import { buildPiProjectRulesTools } from './pi-project-rules-tools'
 import { buildPiMemoryTools } from './pi-memory-tools'
 import { buildPiPresentTools } from './pi-present-tools'
+import { buildPiLayeredMemoryTools } from './pi-layered-memory-tools'
 import { serializePiToolResultPayload } from './pi-tool-result-json'
 import { configureWorkspaceMcp, listWorkspaceMcpServers } from '../mcp-configuration-service'
 import { getVisionRelayRouteLabel, inspectImageWithVisionRelay, isVisionRelayConfigured, isVisionRelayEligibleForModel } from '../vision-relay-service'
@@ -1651,6 +1652,17 @@ export async function buildPiBuiltinTools(
     }))
   } catch (error) {
     console.error('[Pi 桥接] 注入记忆工具失败:', error)
+  }
+
+  // 分层记忆：L0 宪法 / L5 原始层 / 人工闸门 / L2 场景 / S0 交接。
+  try {
+    tools.push(...buildPiLayeredMemoryTools(sdk, {
+      workspaceSlug: ctx.workspaceSlug,
+      sessionId: ctx.sessionId,
+      triggeredBy: ctx.triggeredBy,
+    }))
+  } catch (error) {
+    console.error('[Pi 桥接] 注入分层记忆工具失败:', error)
   }
 
   // 交付物声明：只建立指针，不复制/改动文件；后台来源没有可见交付卡。

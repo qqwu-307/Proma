@@ -58,6 +58,7 @@ import { getAgentWorkspacePath, getAgentSessionWorkspacePath, getSdkConfigDir, g
 import { getRuntimeStatus } from './runtime-init'
 import { getSettings } from './settings-service'
 import { buildSystemPrompt, buildDynamicContext } from './agent-prompt-builder'
+import { buildLayeredMemoryPromptSection } from './workspace-layered-memory-service'
 import { resolveProjectInstructions } from './project-instruction-resolver'
 import { combinePromaInstructionFiles } from './adapters/pi-resource-loader-overrides'
 import { MAX_CONTEXT_MESSAGES, buildContextPrompt, buildRecoveryPrompt, buildReferencedSessionsPrompt } from './agent-session-context-prompt'
@@ -1535,6 +1536,10 @@ export class AgentOrchestrator {
       const memoryRefreshOpportunity = workspaceSlug && !automationContext && !input.triggeredBy && !memoryGuidance?.needsCollaborationProfile
         ? claimWorkspaceMemoryRefreshOpportunity(workspaceSlug)
         : undefined
+      // L0-L5 分层记忆：宪法层约束所有来源；场景索引与待确认候选只在有内容时注入。
+      const layeredMemoryPrompt = workspaceSlug
+        ? buildLayeredMemoryPromptSection(workspaceSlug)
+        : undefined
       const systemPromptAppend = buildSystemPrompt({
         workspaceName: workspace?.name,
         workspaceSlug,
@@ -1549,6 +1554,7 @@ export class AgentOrchestrator {
         productivityTools,
         memoryGuidance,
         memoryRefreshOpportunity,
+        layeredMemoryPrompt,
       }) + (automationContext ? `\n\n## 定时任务执行上下文\n\n${automationContext}` : '')
       const startAutoTitleGeneration = (): void => {
         if (titleGenerationStarted) return
