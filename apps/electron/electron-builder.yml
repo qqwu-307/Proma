@@ -150,6 +150,16 @@ win:
 nsis:
   # 安装包文件名带品牌，避免与上游 Proma 混淆
   artifactName: GLPOLY工作台-${version}-Setup.${ext}
+  # 安装前检查系统/硬件/可选依赖（Git、Node.js），缺失时逐个询问并静默安装
+  include: build/installer.nsh
+  # 我们的自定义脚本在 electron-builder 的完整 nsi 上下文里会产生若干
+  # 「变量未引用」类无害警告（如 mui.* 变量），NSIS 默认 warnings-as-errors 会中止打包。
+  # 语法已用独立 makensis 验证通过，这里放宽为不因警告中断。
+  warningsAsErrors: false
+  # 中文安装界面
+  installerLanguages:
+    - zh_CN
+  language: '2052'
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
