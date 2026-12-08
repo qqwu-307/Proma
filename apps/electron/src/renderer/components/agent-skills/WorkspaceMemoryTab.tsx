@@ -1,13 +1,14 @@
 import * as React from 'react'
 import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { toast } from 'sonner'
-import { AlertTriangle, Brain, ChevronDown, ChevronRight, FileText, FolderOpen, RefreshCw, Sparkles } from 'lucide-react'
+import { AlertTriangle, Brain, ChevronDown, ChevronRight, FileText, FolderOpen, Layers, RefreshCw, Sparkles } from 'lucide-react'
 import type { SkillFileNode, WorkspaceMemorySummary } from '@proma/shared'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SettingsCard } from '@/components/settings/primitives'
 import { AgentActionHint } from '@/components/agent/AgentActionHint'
 import { WorkspaceMemoryChangeShelf } from './WorkspaceMemoryChangeShelf'
+import { LayeredMemoryPanel } from './LayeredMemoryPanel'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { agentPendingPromptAtom } from '@/atoms/agent-atoms'
 import { memoryFileNavigationAtom, workspaceMemoryChangesAtom } from '@/atoms/memory-change-atoms'
@@ -95,6 +96,7 @@ export function WorkspaceMemoryTab({ workspaceSlug, sessionId, search, embedded 
   const [scanningHistory, setScanningHistory] = React.useState(false)
   const [historyRange, setHistoryRange] = React.useState<MemoryHistoryRange>('1m')
   const [contentMatches, setContentMatches] = React.useState<Map<string, string>>(new Map())
+  const [layeredExpanded, setLayeredExpanded] = React.useState(false)
   // 右侧项目记忆 Tab 不提供搜索；全屏能力中心仍复用其顶部搜索框。
   const effectiveSearch = embedded ? '' : (search ?? '')
 
@@ -497,6 +499,29 @@ export function WorkspaceMemoryTab({ workspaceSlug, sessionId, search, embedded 
           </div>
         </div>
       </SettingsCard>}
+
+      {/* L0-L5 分层记忆：宪法 / 场景 / 人工闸门。默认折叠，避免挤占文件浏览主流程。 */}
+      <div className="shrink-0 rounded-xl border border-border/60 bg-content-area">
+        <button
+          type="button"
+          onClick={() => setLayeredExpanded((v) => !v)}
+          className="flex w-full items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-muted/40"
+        >
+          {layeredExpanded ? (
+            <ChevronDown size={14} className="shrink-0 text-muted-foreground" />
+          ) : (
+            <ChevronRight size={14} className="shrink-0 text-muted-foreground" />
+          )}
+          <Layers size={14} className="shrink-0 text-muted-foreground" />
+          <span className="text-[13px] font-medium text-foreground/80">分层记忆</span>
+          <span className="text-[11px] text-muted-foreground/70">宪法 · 场景 · 待确认</span>
+        </button>
+        {layeredExpanded && (
+          <div className="border-t border-border/50 p-3">
+            <LayeredMemoryPanel workspaceSlug={workspaceSlug} embedded={embedded} />
+          </div>
+        )}
+      </div>
 
       <div className={cn('grid min-h-[520px] gap-4 lg:grid-cols-[280px_minmax(0,1fr)]', embedded && 'min-h-0 flex-1 grid-cols-[180px_minmax(0,1fr)] gap-3')}>
         <SettingsCard divided={false} className="min-h-0 overflow-hidden">

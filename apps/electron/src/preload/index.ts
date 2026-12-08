@@ -806,6 +806,21 @@ export interface ElectronAPI {
   /** 写入工作区长期记忆文件 */
   writeWorkspaceAutoMemoryFile: (workspaceSlug: string, relativePath: string, content: string, expectedContent?: string) => Promise<void>
 
+  /** 获取 L0-L5 分层记忆总览 */
+  getLayeredMemoryOverview: (workspaceSlug: string) => Promise<import('@proma/shared').LayeredMemoryOverview>
+
+  /** 读取一个场景的定位卡/画像/私有记忆/技能 */
+  readLayeredMemoryScene: (workspaceSlug: string, scene: string) => Promise<import('@proma/shared').LayeredMemorySceneDetail>
+
+  /** 读取一条待确认候选全文 */
+  readLayeredMemoryPending: (workspaceSlug: string, relativePath: string) => Promise<import('@proma/shared').SkillFileContent>
+
+  /** 确认一条待确认候选 */
+  confirmLayeredMemoryPending: (workspaceSlug: string, pendingRelativePath: string, targetTopic: string) => Promise<{ writtenTo: string; revision: string }>
+
+  /** 拒绝一条待确认候选（沉淀到原始层） */
+  rejectLayeredMemoryPending: (workspaceSlug: string, pendingRelativePath: string, reason?: string) => Promise<{ movedTo: string }>
+
   /** 打开或聚焦当前 workspace 的独立 Memory 编辑窗口，可选定位到某个记忆文件。 */
   openWorkspaceMemoryWindow: (workspaceSlug: string, relativePath?: string) => Promise<void>
 
@@ -2222,6 +2237,26 @@ const electronAPI: ElectronAPI = {
 
   writeWorkspaceAutoMemoryFile: (workspaceSlug: string, relativePath: string, content: string, expectedContent?: string) => {
     return ipcRenderer.invoke(AGENT_IPC_CHANNELS.WRITE_WORKSPACE_AUTO_MEMORY_FILE, workspaceSlug, relativePath, content, expectedContent)
+  },
+
+  getLayeredMemoryOverview: (workspaceSlug: string) => {
+    return ipcRenderer.invoke(AGENT_IPC_CHANNELS.GET_LAYERED_MEMORY_OVERVIEW, workspaceSlug)
+  },
+
+  readLayeredMemoryScene: (workspaceSlug: string, scene: string) => {
+    return ipcRenderer.invoke(AGENT_IPC_CHANNELS.READ_LAYERED_MEMORY_SCENE, workspaceSlug, scene)
+  },
+
+  readLayeredMemoryPending: (workspaceSlug: string, relativePath: string) => {
+    return ipcRenderer.invoke(AGENT_IPC_CHANNELS.READ_LAYERED_MEMORY_PENDING, workspaceSlug, relativePath)
+  },
+
+  confirmLayeredMemoryPending: (workspaceSlug: string, pendingRelativePath: string, targetTopic: string) => {
+    return ipcRenderer.invoke(AGENT_IPC_CHANNELS.CONFIRM_LAYERED_MEMORY_PENDING, workspaceSlug, pendingRelativePath, targetTopic)
+  },
+
+  rejectLayeredMemoryPending: (workspaceSlug: string, pendingRelativePath: string, reason?: string) => {
+    return ipcRenderer.invoke(AGENT_IPC_CHANNELS.REJECT_LAYERED_MEMORY_PENDING, workspaceSlug, pendingRelativePath, reason)
   },
 
   openWorkspaceMemoryWindow: (workspaceSlug: string, relativePath?: string) => {

@@ -1252,6 +1252,76 @@ export interface WorkspaceMemorySummary {
   }
 }
 
+// ===== L0-L5 分层记忆（场景 / 原始层 / 人工闸门） =====
+
+/** 一个场景（职责切分）的摘要 */
+export interface LayeredMemorySceneSummary {
+  /** 场景 slug（目录名） */
+  slug: string
+  /** 定位卡一级标题；没有定位卡时为 null */
+  positionTitle: string | null
+  /** 定位卡非空白字符数 */
+  positionChars: number
+  /** 是否已有场景画像 */
+  hasPersona: boolean
+  /** 私有记忆非空白字符数 */
+  memoryChars: number
+  /** 私有技能数量 */
+  skillCount: number
+  /** 目录最后修改时间 */
+  updatedAt: number | null
+}
+
+/** 一条待确认的记忆候选 */
+export interface LayeredMemoryPendingEntry {
+  /** 相对 memory/ 的路径，如 .pending/xxx.md */
+  relativePath: string
+  size: number
+  modifiedAt: number | null
+  /** 候选主题名（文件名推导） */
+  topic: string
+}
+
+/** L0-L5 分层记忆总览 */
+export interface LayeredMemoryOverview {
+  /** memory 目录绝对路径 */
+  memoryDir: string
+  /** 宪法层状态 */
+  constitution: {
+    exists: boolean
+    nonWhitespaceChars: number
+  }
+  /** 场景列表 */
+  scenes: LayeredMemorySceneSummary[]
+  /** 原始层记录数 */
+  rawCount: number
+  /** 待确认候选数 */
+  pendingCount: number
+  /**
+   * 待确认候选列表。必须在 overview 里一并返回：
+   * 记忆文件树会跳过隐藏目录（.pending/.raw），无法从树里枚举到它们。
+   */
+  pendingEntries: LayeredMemoryPendingEntry[]
+}
+
+/** 场景内单个文件的快照 */
+export interface LayeredMemorySceneFile {
+  exists: boolean
+  content: string
+  revision: string | null
+  nonWhitespaceChars: number
+}
+
+/** 一个场景的完整内容 */
+export interface LayeredMemorySceneDetail {
+  slug: string
+  dir: string
+  position: LayeredMemorySceneFile
+  persona: LayeredMemorySceneFile
+  memory: LayeredMemorySceneFile
+  skills: string[]
+}
+
 /** 工作区能力摘要（MCP + Skill 计数） */
 export interface WorkspaceCapabilities {
   /** Only non-sensitive validation evidence required for UI state and # MCP filtering. */
@@ -1967,6 +2037,16 @@ export const AGENT_IPC_CHANNELS = {
   READ_WORKSPACE_AUTO_MEMORY_FILE: 'agent:read-workspace-auto-memory-file',
   /** 写入工作区长期记忆文件 */
   WRITE_WORKSPACE_AUTO_MEMORY_FILE: 'agent:write-workspace-auto-memory-file',
+  /** 获取 L0-L5 分层记忆总览（宪法状态 / 场景列表 / 原始层与待确认计数） */
+  GET_LAYERED_MEMORY_OVERVIEW: 'agent:get-layered-memory-overview',
+  /** 读取一个场景的定位卡/画像/私有记忆/技能列表 */
+  READ_LAYERED_MEMORY_SCENE: 'agent:read-layered-memory-scene',
+  /** 读取一条待确认记忆候选的全文 */
+  READ_LAYERED_MEMORY_PENDING: 'agent:read-layered-memory-pending',
+  /** 确认一条待确认候选（进入主题层） */
+  CONFIRM_LAYERED_MEMORY_PENDING: 'agent:confirm-layered-memory-pending',
+  /** 拒绝一条待确认候选（沉淀到原始层，不删除） */
+  REJECT_LAYERED_MEMORY_PENDING: 'agent:reject-layered-memory-pending',
   /** 打开或聚焦当前 workspace 的独立 Memory 编辑窗口。 */
   OPEN_WORKSPACE_MEMORY_WINDOW: 'agent:open-workspace-memory-window',
   /** 主进程要求已打开的独立 Memory 窗口定位到指定文件。 */

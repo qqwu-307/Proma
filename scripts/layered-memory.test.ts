@@ -25,6 +25,12 @@ const sandbox = mkdtempSync(join(tmpdir(), 'proma-layered-test-'))
 const actualAwm = await import(AWM)
 const actualCp = await import(CP)
 
+// 会话交接用 homedir() 拼路径；不 mock 会把测试文件写进真实家目录（已发生过一次污染）。
+// 指向 sandbox 后整个测试完全隔离。
+mock.module('node:os', () => {
+  const real = require('node:os')
+  return { ...real, homedir: () => sandbox, default: { ...real, homedir: () => sandbox } }
+})
 mock.module(AWM, () => ({
   ...actualAwm,
   getWorkspaceAutoMemoryDir: (slug: string) => join(sandbox, slug, 'memory'),
@@ -241,6 +247,19 @@ describe('L2 场景层', () => {
     expect(svc.listScenes(ws).some((s) => s.slug === 'temp')).toBe(false)
   })
 
+  test('overview 必须直接返回待确认条目（文件树跳过隐藏目录）', () => {
+    const ws = freshWorkspace()
+    svc.createMemoryPending(ws, '候选甲', '内容甲')
+    svc.createMemoryPending(ws, '候选乙', '内容乙')
+    const ov = svc.inspectLayeredMemory(ws)
+    expect(ov.pendingCount).toBe(2)
+    // 关键：pendingEntries 必须存在，否则 UI 无法列出候选
+    expect(Array.isArray(ov.pendingEntries)).toBe(true)
+    expect(ov.pendingEntries.length).toBe(2)
+    expect(ov.pendingEntries[0]!.relativePath.startsWith('.pending/')).toBe(true)
+    expect(ov.pendingEntries[0]!.topic).toBeTruthy()
+  })
+
   test('场景不进主题文件枚举（避免与普通记忆混淆）', () => {
     const ws = freshWorkspace()
     svc.createScene(ws, 'ops', { position: '# 运维', memory: 'x' })
@@ -272,6 +291,8 @@ describe('S0 交接', () => {
     const ws = freshWorkspace()
     const written = svc.writeSessionHandoff(ws, 'sess-1', '# 交接\n\n- 正在做 A\n- 下一步 B')
     expect(existsSync(written.path)).toBe(true)
+    // 必须落在沙箱内，绝不能污染真实家目录
+    expect(written.path.startsWith(sandbox)).toBe(true)
     const read = svc.readSessionHandoff(ws, 'sess-1')
     expect(read.exists).toBe(true)
     expect(read.content).toContain('正在做 A')

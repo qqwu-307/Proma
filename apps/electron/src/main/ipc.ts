@@ -363,6 +363,12 @@ import {
 } from './lib/agent-workspace-manager'
 import { movePathSafely } from './lib/file-move-service'
 import { subscribeWorkspaceMemoryChanges } from './lib/workspace-memory-change-watcher'
+import {
+  inspectLayeredMemory,
+  inspectScene,
+  confirmMemoryPending,
+  rejectMemoryPending,
+} from './lib/workspace-layered-memory-service'
 import { confirmWorkspaceMemoryWindowClose, markWorkspaceMemoryWindowReady } from './lib/workspace-memory-window'
 import { deleteMcpCredential, startMcpOAuth, saveMcpApiKey, saveMcpOAuthClientSecret } from './lib/mcp-oauth-service'
 
@@ -3458,6 +3464,44 @@ export function registerIpcHandlers(): void {
     AGENT_IPC_CHANNELS.WRITE_WORKSPACE_AUTO_MEMORY_FILE,
     async (_, workspaceSlug: string, relativePath: string, content: string, expectedContent?: string): Promise<void> => {
       writeWorkspaceAutoMemoryFile(workspaceSlug, relativePath, content, expectedContent)
+    }
+  )
+
+  // ===== L0-L5 分层记忆 =====
+
+  ipcMain.handle(
+    AGENT_IPC_CHANNELS.GET_LAYERED_MEMORY_OVERVIEW,
+    async (_, workspaceSlug: string) => {
+      return inspectLayeredMemory(workspaceSlug)
+    }
+  )
+
+  ipcMain.handle(
+    AGENT_IPC_CHANNELS.READ_LAYERED_MEMORY_SCENE,
+    async (_, workspaceSlug: string, scene: string) => {
+      return inspectScene(workspaceSlug, scene)
+    }
+  )
+
+  ipcMain.handle(
+    AGENT_IPC_CHANNELS.READ_LAYERED_MEMORY_PENDING,
+    async (_, workspaceSlug: string, relativePath: string) => {
+      // 复用既有受限读取：.pending/ 属于 memory/ 内普通文件
+      return readWorkspaceAutoMemoryFile(workspaceSlug, relativePath)
+    }
+  )
+
+  ipcMain.handle(
+    AGENT_IPC_CHANNELS.CONFIRM_LAYERED_MEMORY_PENDING,
+    async (_, workspaceSlug: string, pendingRelativePath: string, targetTopic: string) => {
+      return confirmMemoryPending(workspaceSlug, pendingRelativePath, targetTopic)
+    }
+  )
+
+  ipcMain.handle(
+    AGENT_IPC_CHANNELS.REJECT_LAYERED_MEMORY_PENDING,
+    async (_, workspaceSlug: string, pendingRelativePath: string, reason?: string) => {
+      return rejectMemoryPending(workspaceSlug, pendingRelativePath, reason)
     }
   )
 

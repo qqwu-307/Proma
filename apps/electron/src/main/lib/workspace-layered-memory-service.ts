@@ -673,16 +673,21 @@ export interface LayeredMemoryOverview {
   scenes: SceneSummary[]
   rawCount: number
   pendingCount: number
+  /** 待确认条目；记忆文件树跳过隐藏目录，因此必须在此一并返回 */
+  pendingEntries: PendingEntry[]
 }
 
 export function inspectLayeredMemory(workspaceSlug: string): LayeredMemoryOverview {
   const constitution = readConstitution(workspaceSlug)
+  // 记忆文件树会跳过隐藏目录，因此待确认条目必须在这里一并返回，UI 否则永远读不到。
+  const pendingEntries = listMemoryPending(workspaceSlug)
   return {
     memoryDir: memoryDirOf(workspaceSlug),
     constitution: { exists: constitution.exists, nonWhitespaceChars: constitution.nonWhitespaceChars },
     scenes: listScenes(workspaceSlug),
     rawCount: listRawEntries(workspaceSlug, 1000).length,
-    pendingCount: listMemoryPending(workspaceSlug).length,
+    pendingCount: pendingEntries.length,
+    pendingEntries,
   }
 }
 
